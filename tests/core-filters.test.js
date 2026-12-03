@@ -35,7 +35,18 @@ check(true, "remote URL redirects cannot enter the core snapshot");
 assert.throws(() => CORE.validate("easylist", [{ id: 1, action: { type: "modifyHeaders", responseHeaders: [{ header: "content-security-policy", operation: "remove" }] }, condition: { urlFilter: "ads" } }], resources));
 check(true, "updates cannot remove a site's security policy");
 assert.throws(() => CORE.validate("easylist", [{ id: 1, action: { type: "redirect", redirect: { extensionPath: "/unshipped.js" } }, condition: { urlFilter: "ads" } }], resources));
-check(true, "unshipped redirect resources reject an update");
+check(true, "unshipped redirect resources reject a strict validate call");
+assert.throws(() => CORE.validate("easylist", [{ id: 1, action: { type: "redirect", redirect: { extensionPath: "/web_accessible_resources/../background.js" } }, condition: { urlFilter: "ads" } }], resources, "main", { skipUnshippedResources: true }));
+check(true, "path traversal redirect resources are rejected even when skipping unshipped stubs");
+{
+  const skipped = [];
+  const rules = CORE.validate("ublock-filters", [
+    { id: 1, priority: 10, action: { type: "block" }, condition: { urlFilter: "||valid.example^" } },
+    { id: 2, priority: 11, action: { type: "redirect", redirect: { extensionPath: "/web_accessible_resources/future_stub.png" } }, condition: { urlFilter: "||future.example^" } }
+  ], resources, "main", { skipUnshippedResources: true, skipped });
+  check(rules.length === 1 && skipped.length === 1 && skipped[0].path === "/web_accessible_resources/future_stub.png",
+    "runtime core updates omit individual rules for future unshipped web_accessible_resources stubs instead of aborting");
+}
 
 async function run() {
   const stored = { filterLists: ["arabic", "easylist"], adBlock: true, useFilterLists: true, strictTracking: true, cosmeticCss: [".old"] };

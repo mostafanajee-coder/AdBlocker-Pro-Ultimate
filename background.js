@@ -296,6 +296,7 @@ async function syncRuntimeState(settings) {
 
 let rebuilding = false;
 let rebuildPending = false;
+let activeRebuildPromise = null;
 const FILTER_REFRESH_MINUTES = 48 * 60;
 const FILTER_REFRESH_MS = FILTER_REFRESH_MINUTES * 60 * 1000;
 
@@ -326,46 +327,55 @@ async function refreshIfOverdue(settings, includeInitial) {
 }
 
 async function rebuildFilters(notify) {
-  if (rebuilding) { rebuildPending = true; return { ok: false, error: "already running" }; }
-  rebuilding = true;
-  try {
-    const current = mergedSettings(await readSettings());
-    if (current.adBlock === false || current.useFilterLists === false) {
-      return { ok: false, error: "filter lists are disabled" };
-    }
-
-    const report = await FILTERS.rebuild(function (msg) {
-      if (notify) {
-        try {
-          chrome.runtime.sendMessage({ type: "filterProgress", msg }).catch(function () {});
-        } catch (_) {}
-      }
-    });
-    const ok = report.installOk !== false && report.cosmeticRefreshOk !== false && !(report.siteCosmetics && report.siteCosmetics.error);
-    if (ok) {
-      const timestamp = Date.now();
-      await chrome.storage.local.set({ lastFilterRefresh: timestamp, lastFilterFailure: null });
-      await ensureFilterRefreshAlarm(true, timestamp);
-      if (chrome.alarms.clear) await chrome.alarms.clear("filterRefreshRetry");
-    } else {
-      const error = report.error || "cosmetic refresh incomplete; previous cosmetics retained";
-      await chrome.storage.local.set({ lastFilterFailure: { at: Date.now(), error } });
-      chrome.alarms.create("filterRefreshRetry", { delayInMinutes: 60 });
-    }
-    return { ok, report, error: report.error || undefined };
-  } catch (e) {
-    try {
-      await chrome.storage.local.set({ lastFilterFailure: { at: Date.now(), error: e.message } });
-      chrome.alarms.create("filterRefreshRetry", { delayInMinutes: 60 });
-    } catch (_) {}
-    return { ok: false, error: e.message };
-  } finally {
-    rebuilding = false;
-    if (rebuildPending) {
-      rebuildPending = false;
-      Promise.resolve().then(() => rebuildFilters(false));
-    }
+  if (rebuilding) {
+    if (!notify) rebuildPending = true;
+    if (activeRebuildPromise) return activeRebuildPromise;
+    return { ok: false, error: "already running" };
   }
+  rebuilding = true;
+  const task = (async () => {
+    try {
+      const current = mergedSettings(await readSettings());
+      if (current.adBlock === false || current.useFilterLists === false) {
+        return { ok: false, disabled: true, error: "filter lists are disabled" };
+      }
+
+      const report = await FILTERS.rebuild(function (msg) {
+        if (notify) {
+          try {
+            chrome.runtime.sendMessage({ type: "filterProgress", msg }).catch(function () {});
+          } catch (_) {}
+        }
+      });
+      const ok = report.installOk !== false && report.cosmeticRefreshOk !== false && !(report.siteCosmetics && report.siteCosmetics.error);
+      if (ok) {
+        const timestamp = Date.now();
+        await chrome.storage.local.set({ lastFilterRefresh: timestamp, lastFilterFailure: null });
+        await ensureFilterRefreshAlarm(true, timestamp);
+        if (chrome.alarms.clear) await chrome.alarms.clear("filterRefreshRetry");
+      } else {
+        const error = report.error || "cosmetic refresh incomplete; previous cosmetics retained";
+        await chrome.storage.local.set({ lastFilterFailure: { at: Date.now(), error } });
+        chrome.alarms.create("filterRefreshRetry", { delayInMinutes: 60 });
+      }
+      return { ok, report, error: report.error || undefined };
+    } catch (e) {
+      try {
+        await chrome.storage.local.set({ lastFilterFailure: { at: Date.now(), error: e.message } });
+        chrome.alarms.create("filterRefreshRetry", { delayInMinutes: 60 });
+      } catch (_) {}
+      return { ok: false, error: e.message };
+    } finally {
+      rebuilding = false;
+      activeRebuildPromise = null;
+      if (rebuildPending) {
+        rebuildPending = false;
+        Promise.resolve().then(() => rebuildFilters(false));
+      }
+    }
+  })();
+  activeRebuildPromise = task;
+  return task;
 }
 
 async function syncDynamicFilters(settings, forceRebuild) {

@@ -31,7 +31,7 @@ const FILTERS = {
   NETWORK_FP_KEY: "filterNetworkFingerprint",
   COSMETIC_FP_KEY: "filterCosmeticFingerprint",
   FETCH_TIMEOUT_MS: 20000,
-  MAX_FILTER_DOWNLOAD_BYTES: 8 * 1024 * 1024,
+  MAX_FILTER_DOWNLOAD_BYTES: 12 * 1024 * 1024,
   FETCH_CONCURRENCY: 3,
 
   // Site-specific element hiding ("example.com##.ad", "example.com#@#.ad").
@@ -912,7 +912,8 @@ const FILTERS = {
       }
       if (coreSnapshot) {
         report.core = { revision: coreSnapshot.revision, counts: coreSnapshot.counts, rules: coreRules.length, regex: coreSnapshot.regex || 0,
-          regexCandidates: coreSnapshot.regexCandidates || 0, regexRejected: coreSnapshot.regexRejected || [] };
+          regexCandidates: coreSnapshot.regexCandidates || 0, regexRejected: coreSnapshot.regexRejected || [],
+          skippedResources: coreSnapshot.skippedResources || [] };
         await chrome.storage.local.set({ coreFilterState: { ...report.core, updatedAt: Date.now() } });
         await FILTERS.core.syncStatic(installedSettings);
       }

@@ -397,7 +397,6 @@
 
     if (typeof MutationObserver === "function") {
       var documentObserver = new MutationObserver(function () {
-        dismissEnforcement();
         schedule();
       });
       documentObserver.observe(document.documentElement, { childList: true, subtree: true });

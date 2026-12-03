@@ -1,55 +1,57 @@
 {
   "upstream": "https://github.com/uBlockOrigin/uBOL-home",
-  "revision": "9379e3387c6f615e695add23c2325c8705faca83",
-  "generatedAt": "2026-10-10T05:31:31.623Z",
+  "revision": "ecd9790e0e74f0084734f632e10b668569270b04",
+  "generatedAt": "2026-12-03T10:55:38.187Z",
   "license": "UPSTREAM_LICENSE.txt",
-  "licenseURL": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/LICENSE",
-  "runtimeOnlyKinds": ["regex"],
+  "licenseURL": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/LICENSE",
+  "runtimeOnlyKinds": [
+    "regex"
+  ],
   "rulesets": [
     {
       "id": "ublock-filters",
       "kind": "main",
-      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/chromium/rulesets/main/ublock-filters.json",
-      "rules": 5543,
-      "bytes": 1065977,
-      "sha256": "d80c757fb62bb16086e8f2f2d19408aaaccba44fd75b15cb046babcaf0a8d0e7"
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/chromium/rulesets/main/ublock-filters.json",
+      "rules": 5634,
+      "bytes": 1086333,
+      "sha256": "03b3505675d11f54102d531b6220efbd3588f0b555aaeae6c6eb231765c3b3f4"
     },
     {
       "id": "ublock-filters",
       "kind": "regex",
-      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/chromium/rulesets/regex/ublock-filters.json",
-      "rules": 205,
-      "bytes": 73239,
-      "sha256": "f70bb0c077ef37252a70af6248c19b78309803978a6c4204858561a5610637fb"
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/chromium/rulesets/regex/ublock-filters.json",
+      "rules": 212,
+      "bytes": 75307,
+      "sha256": "ebaf336a178e204034c4f8fd20c4c54696877ee8480393bcc7e212f18c87d600"
     },
     {
       "id": "easylist",
       "kind": "main",
-      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/chromium/rulesets/main/easylist.json",
-      "rules": 3705,
-      "bytes": 1484656,
-      "sha256": "328cbf94014cb7dbbec86578c6f3ffc01839478febdddd52d3c903cd1d387bae"
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/chromium/rulesets/main/easylist.json",
+      "rules": 3759,
+      "bytes": 1463755,
+      "sha256": "aaae4ab59386ff4aa0ebf133052954748d4400e85966dd922a752a3e73cc39e7"
     },
     {
       "id": "easylist",
       "kind": "regex",
-      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/chromium/rulesets/regex/easylist.json",
-      "rules": 18,
-      "bytes": 6065,
-      "sha256": "520c57625639ed6df11b4b893d0437b3e110b12de406112c49ce51e6dcc33940"
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/chromium/rulesets/regex/easylist.json",
+      "rules": 19,
+      "bytes": 6329,
+      "sha256": "c5a39ca0c5d6fe98f5bcceb4295935aa54f7583f6f209d451eba70db57f61282"
     },
     {
       "id": "easyprivacy",
       "kind": "main",
-      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/chromium/rulesets/main/easyprivacy.json",
-      "rules": 9033,
-      "bytes": 2148633,
-      "sha256": "7dfeb552e9b369e7956b3465f08a7c5736af55e0f79b679b9ac37cd1c1abc0a2"
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/chromium/rulesets/main/easyprivacy.json",
+      "rules": 9262,
+      "bytes": 2181572,
+      "sha256": "1e896d241138d5d4e1d6422fb52073277270da79f8b5f7443aebccb1ef1c5fda"
     },
     {
       "id": "easyprivacy",
       "kind": "regex",
-      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/chromium/rulesets/regex/easyprivacy.json",
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/chromium/rulesets/regex/easyprivacy.json",
       "rules": 7,
       "bytes": 1855,
       "sha256": "58f915430b560588e2f3a2f544e09294d9e15c38456547038ac74bea05a721fb"
@@ -57,23 +59,23 @@
     {
       "id": "pgl",
       "kind": "main",
-      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/chromium/rulesets/main/pgl.json",
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/chromium/rulesets/main/pgl.json",
       "rules": 1,
-      "bytes": 78331,
-      "sha256": "a34f31179d9b14f0786ca3b7cdc331a5dd19389ab416a1ec5fd6d3c211f5c360"
+      "bytes": 78563,
+      "sha256": "0345cba8c362d356b376e2e23669d180c4b39f61037fa9979e0c8742d094c68e"
     },
     {
       "id": "ublock-badware",
       "kind": "main",
-      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/chromium/rulesets/main/ublock-badware.json",
-      "rules": 440,
-      "bytes": 79280,
-      "sha256": "394b8648b6b210a38c0b2d8d04d132fd0895c62bd919fe7f7bb326def1da19c3"
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/chromium/rulesets/main/ublock-badware.json",
+      "rules": 432,
+      "bytes": 77538,
+      "sha256": "5d62125acc0c778afad51c462bbe50657c19e8f976ad9a52c923137a06be9d6c"
     },
     {
       "id": "ublock-badware",
       "kind": "regex",
-      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/chromium/rulesets/regex/ublock-badware.json",
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/chromium/rulesets/regex/ublock-badware.json",
       "rules": 22,
       "bytes": 5802,
       "sha256": "daa240ac64d28d9b3d1a40afa3027b1b8c6179388dc4fa5d571b8d37d445a69e"
@@ -81,10 +83,10 @@
     {
       "id": "urlhaus-full",
       "kind": "main",
-      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/9379e3387c6f615e695add23c2325c8705faca83/chromium/rulesets/main/urlhaus-full.json",
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uBOL-home/ecd9790e0e74f0084734f632e10b668569270b04/chromium/rulesets/main/urlhaus-full.json",
       "rules": 1,
-      "bytes": 86673,
-      "sha256": "071e0a73280ffbb7be85c6f7a585e8b1123d1bc7416d349a4b00a551a691d157"
+      "bytes": 57972,
+      "sha256": "aefbeadc3306eaa42c870776cfb4f1dbf650758698d1d5b9d7627d82257ef87a"
     }
   ]
 }

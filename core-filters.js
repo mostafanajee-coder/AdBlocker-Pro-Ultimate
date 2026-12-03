@@ -34,13 +34,16 @@ const CORE_FILTERS = {
     return settings.adBlock !== false;
   },
 
-  validate(id, rules, resources, kind = "main") {
+  validate(id, rules, resources, kind = "main", options = null) {
     const sourceIndex = this.SOURCES.findIndex(source => source.id === id);
     if (!["main", "regex"].includes(kind) || sourceIndex < 0 || !Array.isArray(rules) || !rules.length ||
         rules.length > (kind === "regex" ? 1000 : this.REGEX_OFFSET)) {
       throw new Error("invalid core ruleset: " + id);
     }
     const allowedPaths = new Set(resources.map(resource => "/" + resource.replace(/^\//, "")));
+    const skipUnshipped = Boolean(options && options.skipUnshippedResources);
+    const skipped = options && Array.isArray(options.skipped) ? options.skipped : null;
+    const upstreamIds = options && Array.isArray(options.upstreamIds) ? options.upstreamIds : null;
     const conditionKeys = new Set([
       "domainType", "urlFilter", "isUrlFilterCaseSensitive", "initiatorDomains", "excludedInitiatorDomains",
       "requestDomains", "excludedRequestDomains", "resourceTypes", "excludedResourceTypes",
@@ -49,7 +52,8 @@ const CORE_FILTERS = {
     ]);
     if (kind === "regex") conditionKeys.add("regexFilter");
     const ids = new Set();
-    return rules.map((rule, index) => {
+    const validated = [];
+    for (const rule of rules) {
       if (!rule || Object.keys(rule).some(key => !["id", "priority", "action", "condition"].includes(key)) ||
           !Number.isInteger(rule.id) || rule.id < 1 || ids.has(rule.id) ||
           (rule.priority !== undefined && (!Number.isInteger(rule.priority) || rule.priority < 1)) ||
@@ -72,7 +76,17 @@ const CORE_FILTERS = {
         if (Object.keys(action).some(key => !["type", "redirect"].includes(key)) || !action.redirect) throw new Error("invalid core redirect");
         const redirect = action.redirect;
         if (redirect.extensionPath) {
-          if (Object.keys(redirect).length !== 1 || !allowedPaths.has(redirect.extensionPath)) {
+          if (Object.keys(redirect).length !== 1 || typeof redirect.extensionPath !== "string") {
+            throw new Error("invalid core redirect");
+          }
+          if (!allowedPaths.has(redirect.extensionPath)) {
+            // Runtime refreshes omit individual rules pointing to newly added upstream
+            // redirect stubs not yet shipped in this extension build, rather than aborting
+            // the entire core update. Strict calls (build/tests) still reject them.
+            if (skipUnshipped && /^\/web_accessible_resources\/[A-Za-z0-9._-]+$/.test(redirect.extensionPath)) {
+              if (skipped) skipped.push({ source: id, id: rule.id, path: redirect.extensionPath });
+              continue;
+            }
             throw new Error("core update needs an unshipped redirect resource");
           }
         } else if (redirect.regexSubstitution !== undefined) {
@@ -108,9 +122,12 @@ const CORE_FILTERS = {
         }
       }
       const cloned = JSON.parse(JSON.stringify(rule));
-      cloned.id = this.RULE_BASE + sourceIndex * this.SOURCE_SLOTS + (kind === "regex" ? this.REGEX_OFFSET : 0) + index;
-      return cloned;
-    });
+      cloned.id = this.RULE_BASE + sourceIndex * this.SOURCE_SLOTS + (kind === "regex" ? this.REGEX_OFFSET : 0) + validated.length;
+      validated.push(cloned);
+      if (upstreamIds) upstreamIds.push(rule.id);
+    }
+    if (!validated.length) throw new Error("invalid core ruleset: " + id);
+    return validated;
   },
 
   async fetch(engine, settings) {
@@ -129,13 +146,20 @@ const CORE_FILTERS = {
     const results = await engine.boundedJobs(jobs, async ({ source, kind }) => {
       const url = this.RAW_ROOT + descriptor.sha + "/chromium/rulesets/" + kind + "/" + source.id + ".json";
       const upstreamRules = JSON.parse(await engine.fetchText(url));
-      const candidates = this.validate(source.id, upstreamRules, resources, kind);
+      const skipped = [];
+      const upstreamIds = [];
+      const candidates = this.validate(source.id, upstreamRules, resources, kind, {
+        skipUnshippedResources: true,
+        skipped,
+        upstreamIds
+      });
       const rules = [], rejected = [];
       if (kind === "regex") {
         if (typeof chrome.declarativeNetRequest.isRegexSupported !== "function") throw new Error("native regex validation unavailable");
         for (const [index, rule] of candidates.entries()) {
+          const upstreamId = upstreamIds[index];
           if (keepStaticMain && ["responseHeaders", "excludedResponseHeaders", "topDomains", "excludedTopDomains"].some(k => rule.condition[k] !== undefined)) {
-            rejected.push({ source: source.id, id: upstreamRules[index].id, reason: "unsupported condition in Firefox DNR" });
+            rejected.push({ source: source.id, id: upstreamId, reason: "unsupported condition in Firefox DNR" });
             continue;
           }
           const supported = await chrome.declarativeNetRequest.isRegexSupported({ regex: rule.condition.regexFilter,
@@ -143,11 +167,11 @@ const CORE_FILTERS = {
             requireCapturing: rule.action.type === "redirect" && rule.action.redirect.regexSubstitution !== undefined });
           if (!supported || typeof supported.isSupported !== "boolean") throw new Error("invalid native regex validation result");
           if (supported.isSupported) rules.push(rule);
-          else rejected.push({ source: source.id, id: upstreamRules[index].id,
+          else rejected.push({ source: source.id, id: upstreamId,
             reason: typeof supported.reason === "string" ? supported.reason.slice(0, 256) : "unsupported by Chrome" });
         }
       } else rules.push(...candidates);
-      return { id: source.id, kind, rules, rejected, candidates: candidates.length };
+      return { id: source.id, kind, rules, rejected, skipped, candidates: candidates.length };
     });
     const counts = {};
     if (!keepStaticMain) {
@@ -159,6 +183,7 @@ const CORE_FILTERS = {
       regex: results.filter(result => result.kind === "regex").reduce((sum, result) => sum + result.rules.length, 0),
       regexCandidates: results.filter(result => result.kind === "regex").reduce((sum, result) => sum + result.candidates, 0),
       regexRejected: results.flatMap(result => result.rejected),
+      skippedResources: results.flatMap(result => result.skipped),
       rules: results.flatMap(result => result.rules)
     };
   },

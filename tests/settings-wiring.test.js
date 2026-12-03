@@ -33,7 +33,9 @@ check(background.includes('strictTracking: true,'), 'tracking protection is on b
 check(background.includes('patch.strictTracking = true') && background.includes('reason === "update"'), 'existing installs get tracking protection once, on update');
 const war = manifest.web_accessible_resources || [];
 check(war.length === 1 && Array.isArray(war[0].resources) && !war[0].resources.includes('web_accessible_resources/*'), 'web accessible resources are explicitly scoped instead of wildcarded');
-check(war[0].resources.length === 36, 'only the 36 redirect resources referenced by shipped rulesets are exposed');
+check(war[0].resources.length === 37 && war[0].resources.every(r => fs.existsSync(path.join(repo, r))), 'only the 37 shipped redirect resources referenced by rulesets are exposed and present on disk');
+const popupHtml = fs.readFileSync(path.join(repo, 'popup.html'), 'utf8');
+check(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(popupHtml), 'popup.html contains no MV3-forbidden inline script blocks');
 check(background.includes('"ublock-ads", "ublock-unbreak", "ublock-quick-fixes"'), 'default lists include uBlock cosmetic fixes alongside regional and general lists');
 check(background.includes('chrome.storage.local.get(SETTING_KEYS)') && !background.includes('storage.local.get(null)'), 'background reads settings keys only, never the ~20k site-hiding entries');
 check(!popup.includes('300,000+'), 'popup no longer advertises a fictional 300,000+ active-rule count');

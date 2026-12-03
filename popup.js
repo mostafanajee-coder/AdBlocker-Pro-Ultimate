@@ -47,6 +47,8 @@
       refreshPaused: "التحديث التلقائي معطل",
       lastUpdate: "آخر تحديث ناجح",
       refreshFailed: "تعذر اكتمال التحديث؛ بقيت الحماية المتاحة، وإعادة المحاولة خلال ساعة",
+      filtersDisabled: "قوائم الفلترة معطلة حالياً — فعّلها أولاً للتحديث",
+      emptyWhitelist: "لا توجد مواقع مستثناة",
       proceduralRules: "قواعد إخفاء متقدمة في القاعدة",
       scriptletRules: "قواعد وظائف مكافحة الكشف (تتطلب تفعيل الخيار)",
       regexRules: "قواعد شبكة بتعبيرات منتظمة",
@@ -95,6 +97,8 @@
       refreshPaused: "Auto-update disabled",
       lastUpdate: "Last successful update",
       refreshFailed: "Update incomplete; available protection retained, retry within one hour",
+      filtersDisabled: "Filter lists are disabled — enable them first to update",
+      emptyWhitelist: "No whitelisted sites",
       proceduralRules: "advanced hiding rules in database",
       scriptletRules: "anti-detection function rules (requires toggle)",
       regexRules: "regex network rules",
@@ -105,6 +109,15 @@
 
   var currentLang = "ar";
   var currentFilterSettings = null;
+  var currentWhitelist = [];
+
+  try {
+    var initLang = getBrowserLanguage();
+    if (initLang && initLang !== "ar") {
+      document.documentElement.lang = "en";
+      document.documentElement.dir = "ltr";
+    }
+  } catch (_) {}
 
   function renderFilterStatus(settings) {
     currentFilterSettings = settings || {};
@@ -126,7 +139,9 @@
     }
     if (currentFilterSettings.lastFilterRefresh) details.push(t.lastUpdate + ": " +
       new Date(currentFilterSettings.lastFilterRefresh).toLocaleString(currentLang === "ar" ? "ar-SA" : "en-US"));
-    if (automatic && currentFilterSettings.lastFilterFailure) details.push(t.refreshFailed);
+    if (automatic && currentFilterSettings.lastFilterFailure) {
+      details.push(t.refreshFailed + (currentFilterSettings.lastFilterFailure.error ? " (" + currentFilterSettings.lastFilterFailure.error + ")" : ""));
+    }
     el.title = details.join("\n");
   }
 
@@ -166,6 +181,14 @@
     renderUserRulesButton();
 
     renderFilterStatus(currentFilterSettings);
+    renderWhitelistItems(currentWhitelist);
+    checkWhitelistStatus(currentWhitelist);
+
+    var drawer = document.getElementById("whitelistDrawer");
+    var manageBtn = document.getElementById("manageWhitelistToggle");
+    if (drawer && manageBtn) {
+      manageBtn.textContent = drawer.classList.contains("open") ? t.close : t.manage;
+    }
 
     var input = document.getElementById("newDomainInput");
     if (input) {
@@ -226,17 +249,21 @@
   }
 
   function renderWhitelistItems(whitelist) {
+    currentWhitelist = Array.isArray(whitelist) ? whitelist : [];
     var listEl = document.getElementById("whitelistList");
     if (!listEl) return;
-    listEl.innerHTML = "";
+    listEl.textContent = "";
 
-    if (!whitelist || whitelist.length === 0) {
-      listEl.innerHTML = "<div style='font-size:11px;color:var(--text-muted);text-align:center;padding:6px;'>لا توجد مواقع مستثناة</div>";
+    if (currentWhitelist.length === 0) {
+      var empty = document.createElement("div");
+      empty.style.cssText = "font-size:11px;color:var(--text-muted);text-align:center;padding:6px;";
+      empty.textContent = (TRANSLATIONS[currentLang] || TRANSLATIONS.en).emptyWhitelist;
+      listEl.appendChild(empty);
       return;
     }
 
     // Built with DOM APIs: the domain is text, never parsed as HTML.
-    whitelist.forEach(function (domain) {
+    currentWhitelist.forEach(function (domain) {
       var item = document.createElement("div");
       item.className = "whitelist-item";
       var name = document.createElement("span");
@@ -264,25 +291,35 @@
   }
 
   function checkWhitelistStatus(whitelist) {
-    var isWl = isDomainWhitelisted(currentHostname, whitelist);
-    var t = TRANSLATIONS[currentLang];
+    currentWhitelist = Array.isArray(whitelist) ? whitelist : currentWhitelist;
+    var isWl = isDomainWhitelisted(currentHostname, currentWhitelist);
+    var globalPaused = currentFilterSettings && currentFilterSettings.adBlock === false;
+    var t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
     var btnText = document.getElementById("whitelistBtnText");
     var toggleBtn = document.getElementById("whitelistToggleBtn");
     var statusTitle = document.getElementById("statusTitle");
     var pulseDot = document.getElementById("pulseDot");
 
     if (isWl) {
-      btnText.textContent = t.removeWhitelist;
-      toggleBtn.classList.add("active");
-      statusTitle.textContent = t.protectionPaused;
-      pulseDot.style.background = "var(--accent-red)";
-      pulseDot.style.boxShadow = "0 0 10px var(--accent-red)";
+      if (btnText) btnText.textContent = t.removeWhitelist;
+      if (toggleBtn) toggleBtn.classList.add("active");
     } else {
-      btnText.textContent = t.whitelistSite;
-      toggleBtn.classList.remove("active");
-      statusTitle.textContent = t.protectionActive;
-      pulseDot.style.background = "var(--accent-green)";
-      pulseDot.style.boxShadow = "0 0 10px var(--accent-green)";
+      if (btnText) btnText.textContent = t.whitelistSite;
+      if (toggleBtn) toggleBtn.classList.remove("active");
+    }
+
+    if (isWl || globalPaused) {
+      if (statusTitle) statusTitle.textContent = t.protectionPaused;
+      if (pulseDot) {
+        pulseDot.style.background = "var(--accent-red)";
+        pulseDot.style.boxShadow = "0 0 10px var(--accent-red)";
+      }
+    } else {
+      if (statusTitle) statusTitle.textContent = t.protectionActive;
+      if (pulseDot) {
+        pulseDot.style.background = "var(--accent-green)";
+        pulseDot.style.boxShadow = "0 0 10px var(--accent-green)";
+      }
     }
   }
 
@@ -293,9 +330,17 @@
       var update = {};
       update[settingKey] = this.checked;
       chrome.runtime.sendMessage({ type: "updateSettings", settings: update }, function (resp) {
-        if (resp && resp.success && resp.settings) renderFilterStatus(resp.settings);
+        if (resp && resp.success && resp.settings) {
+          renderFilterStatus(resp.settings);
+          if (settingKey === "adBlock") checkWhitelistStatus(currentWhitelist);
+        }
         if (resp && resp.success && ["adBlock", "useFilterLists", "strictTracking", "antiAdblock"].indexOf(settingKey) !== -1) {
-          chrome.runtime.sendMessage({ type: "getSettings" }, function (latest) { if (latest) renderFilterStatus(latest); });
+          chrome.runtime.sendMessage({ type: "getSettings" }, function (latest) {
+            if (latest) {
+              renderFilterStatus(latest);
+              if (settingKey === "adBlock") checkWhitelistStatus(latest.whitelist || currentWhitelist);
+            }
+          });
         }
         // MAIN-world script registration and broad blocker state only apply
         // cleanly to the current document after a reload. Other per-site
@@ -356,8 +401,8 @@
       }
     });
 
-    // Add Domain Button
-    document.getElementById("addDomainBtn").addEventListener("click", function () {
+    // Add Domain Button & Enter shortcut
+    function submitWhitelistDomain() {
       var input = document.getElementById("newDomainInput");
       var domain = (input.value || "").trim().toLowerCase();
       if (!domain) return;
@@ -368,6 +413,13 @@
           checkWhitelistStatus(resp.whitelist);
         }
       });
+    }
+    document.getElementById("addDomainBtn").addEventListener("click", submitWhitelistDomain);
+    document.getElementById("newDomainInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitWhitelistDomain();
+      }
     });
 
     // Toggle Current Domain Whitelist
@@ -382,6 +434,16 @@
       });
     });
 
+    // Live filter rebuild progress
+    try {
+      chrome.runtime.onMessage.addListener(function (msg) {
+        if (msg && msg.type === "filterProgress" && msg.msg) {
+          var statEl = document.getElementById("filterStat");
+          if (statEl) statEl.textContent = msg.msg;
+        }
+      });
+    } catch (_) {}
+
     // Rebuild community filters
     var rebuildBtn = document.getElementById("rebuildBtn");
     if (rebuildBtn) {
@@ -395,7 +457,11 @@
             if (settings) renderFilterStatus(settings);
             if (!res || !res.ok) {
               var el = document.getElementById("filterStat");
-              if (el) el.textContent = TRANSLATIONS[currentLang].refreshFailed;
+              if (el) {
+                var t = TRANSLATIONS[currentLang];
+                el.textContent = (res && res.disabled) ? t.filtersDisabled : t.refreshFailed;
+                if (res && res.error) el.title = (el.title ? el.title + "\n" : "") + res.error;
+              }
             }
           });
         });

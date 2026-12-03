@@ -112,8 +112,10 @@
   }
 
   // Neutralize invisible transparent click-traps layered over video players ONLY on streaming sites
+  var streamingIntervalId = null;
   function defuseClickTraps() {
     try {
+      if (siteWhitelisted || (cosmeticSettings && cosmeticSettings.adBlock === false)) return;
       var host = window.location.hostname.toLowerCase();
       if (!isStreamingSite(host)) return;
 
@@ -145,6 +147,7 @@
   // Capture-phase click interceptor: Prevents rogue click-jacking on streaming sites
   document.addEventListener('click', function (e) {
     try {
+      if (siteWhitelisted || (cosmeticSettings && cosmeticSettings.adBlock === false)) return;
       var host = window.location.hostname.toLowerCase();
       if (!isStreamingSite(host)) return;
 
@@ -665,7 +668,13 @@
     if (cosmeticSettings) applyAdvancedFilters(cosmeticSettings);
   }, { once: true });
   window.addEventListener("pagehide", function (event) {
-    if (advancedEngine && !event.persisted) advancedEngine.stop();
+    if (!event.persisted) {
+      if (advancedEngine) advancedEngine.stop();
+      if (streamingIntervalId !== null) {
+        clearInterval(streamingIntervalId);
+        streamingIntervalId = null;
+      }
+    }
   });
   window.addEventListener("pageshow", function (event) {
     if (!event.persisted) return;
@@ -706,12 +715,14 @@
     }
     applyMouseUnlock(settings);
 
-    if (isStreamingSite(hostname)) {
+    if (isStreamingSite(hostname) && settings.adBlock !== false) {
       defuseClickTraps();
       if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", defuseClickTraps);
+        document.addEventListener("DOMContentLoaded", defuseClickTraps, { once: true });
       }
-      setInterval(defuseClickTraps, 1500);
+      if (streamingIntervalId === null) {
+        streamingIntervalId = setInterval(defuseClickTraps, 1500);
+      }
     }
   });
 
